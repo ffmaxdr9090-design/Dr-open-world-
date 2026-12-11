@@ -1,0 +1,6 @@
+{
+  "name": "Vice Horizon",
+  "description": "Open-world 3D Vice Coast driving and action game inspired by Leonida.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
