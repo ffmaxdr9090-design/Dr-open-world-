@@ -5,6 +5,8 @@ import {
   ISLAND_CENTER_X,
   ISLAND_CENTER_Z,
   ISLAND_CITY_HALF,
+  OUTER_ISLAND_PIERS,
+  OUTER_ISLANDS,
   PIERS,
   PLAYER_HOME_POS,
   ROAD_XS,
@@ -17,6 +19,7 @@ interface RadarMinimapProps {
   playerRotY: number;
   entities: MinimapEntity[];
   wantedLevel: number;
+  compact?: boolean;
 }
 
 export function RadarMinimap({
@@ -25,8 +28,10 @@ export function RadarMinimap({
   playerRotY,
   entities,
   wantedLevel,
+  compact = false,
 }: RadarMinimapProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const size = compact ? 104 : 148;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -34,9 +39,8 @@ export function RadarMinimap({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const size = 148;
     const half = size * 0.5;
-    const scale = 0.72; // pixels per world meter
+    const scale = compact ? 0.52 : 0.72; // pixels per world meter
 
     ctx.clearRect(0, 0, size, size);
 
@@ -51,6 +55,29 @@ export function RadarMinimap({
 
     const toRadarX = (wx: number) => (wx - playerX) * scale;
     const toRadarY = (wz: number) => (wz - playerZ) * scale;
+
+    // Surrounding tropical islands
+    for (const isl of OUTER_ISLANDS) {
+      const ix = toRadarX(isl.x);
+      const iz = toRadarY(isl.z);
+      const rPx = isl.radius * scale;
+      if (Math.hypot(ix, iz) > half + rPx + 12) continue;
+
+      ctx.fillStyle = '#b69b6c';
+      ctx.beginPath();
+      ctx.arc(ix, iz, (isl.radius + 5) * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#1b3b2b';
+      ctx.beginPath();
+      ctx.arc(ix, iz, rPx, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#25523b';
+      ctx.beginPath();
+      ctx.arc(ix, iz, rPx * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Sandy beach perimeter ring around the city island
     const beachHalf = (ISLAND_CITY_HALF + 9) * scale;
@@ -67,19 +94,20 @@ export function RadarMinimap({
     ctx.fillStyle = '#131a29';
     ctx.fillRect(cityLeft, cityTop, citySpan, citySpan);
 
-    // Green residential yards & Midtown Park blocks
+    // Green residential yards, Midtown Park & Vice School blocks (5x5 grid)
     ctx.fillStyle = '#1b3b2b';
-    const blockStarts = [-104, -32, 40];
-    for (let xi = 0; xi < 3; xi++) {
-      for (let zi = 0; zi < 3; zi++) {
-        if (xi === 0 && zi < 2) continue; // downtown skyline blocks
+    const blockStarts = [-176, -104, -32, 40, 112];
+    for (let xi = 0; xi < 5; xi++) {
+      for (let zi = 0; zi < 5; zi++) {
+        if (xi === 1 && zi >= 1 && zi <= 3) continue; // downtown skyline blocks
+        if (xi === 3 && zi === 1) continue; // high-rise corner
         ctx.fillRect(toRadarX(blockStarts[xi]), toRadarY(blockStarts[zi]), 40 * scale, 40 * scale);
       }
     }
 
-    // Wooden marina piers
+    // Wooden marina & outer island piers
     ctx.fillStyle = '#8b5e3c';
-    for (const p of PIERS) {
+    for (const p of [...PIERS, ...OUTER_ISLAND_PIERS]) {
       ctx.fillRect(
         toRadarX(p.x - p.halfW),
         toRadarY(p.z - p.halfD),
@@ -96,13 +124,18 @@ export function RadarMinimap({
     ctx.fillStyle = '#1f2937';
     ctx.fillRect(apLeft, apTop, apW, apD);
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(toRadarX(AIRPORT_BOUNDS.runwayX - 8), toRadarY(-112), 16 * scale, 210 * scale);
+    ctx.fillRect(
+      toRadarX(AIRPORT_BOUNDS.runwayX - 8),
+      toRadarY(AIRPORT_BOUNDS.minZ + 12),
+      16 * scale,
+      (AIRPORT_BOUNDS.maxZ - AIRPORT_BOUNDS.minZ - 24) * scale,
+    );
     ctx.strokeStyle = '#fbbf24';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
-    ctx.moveTo(toRadarX(AIRPORT_BOUNDS.runwayX), toRadarY(-108));
-    ctx.lineTo(toRadarX(AIRPORT_BOUNDS.runwayX), toRadarY(96));
+    ctx.moveTo(toRadarX(AIRPORT_BOUNDS.runwayX), toRadarY(AIRPORT_BOUNDS.minZ + 16));
+    ctx.lineTo(toRadarX(AIRPORT_BOUNDS.runwayX), toRadarY(AIRPORT_BOUNDS.maxZ - 16));
     ctx.stroke();
     ctx.setLineDash([]);
 
@@ -115,8 +148,18 @@ export function RadarMinimap({
       ctx.fillRect(cityLeft, toRadarY(rz) - 6.5, citySpan, 13);
     }
     // Airport connector avenues
-    ctx.fillRect(toRadarX(AIRPORT_BOUNDS.terminalX), toRadarY(-48) - 4.5, toRadarX(-120) - toRadarX(AIRPORT_BOUNDS.terminalX), 9);
-    ctx.fillRect(toRadarX(AIRPORT_BOUNDS.terminalX), toRadarY(24) - 4.5, toRadarX(-120) - toRadarX(AIRPORT_BOUNDS.terminalX), 9);
+    ctx.fillRect(
+      toRadarX(AIRPORT_BOUNDS.terminalX),
+      toRadarY(-48) - 4.5,
+      toRadarX(-192) - toRadarX(AIRPORT_BOUNDS.terminalX),
+      9,
+    );
+    ctx.fillRect(
+      toRadarX(AIRPORT_BOUNDS.terminalX),
+      toRadarY(24) - 4.5,
+      toRadarX(-192) - toRadarX(AIRPORT_BOUNDS.terminalX),
+      9,
+    );
 
     // Player Home Villa marker
     const hx = toRadarX(PLAYER_HOME_POS.houseX);
@@ -142,11 +185,27 @@ export function RadarMinimap({
       ctx.restore();
     }
 
-    // Entities (traffic, police, boats, large ships, collectibles, missions, waypoints)
+    // Entities (traffic, police, boats, large ships, ufo, heli, drops, jobs, collectibles, missions, waypoints)
     for (const ent of entities) {
-      const ex = toRadarX(ent.x);
-      const ey = toRadarY(ent.z);
-      if (Math.hypot(ex, ey) > half + (ent.kind === 'ship' || ent.kind === 'plane' ? 28 : 12)) continue;
+      let ex = toRadarX(ent.x);
+      let ey = toRadarY(ent.z);
+      const distPx = Math.hypot(ex, ey);
+      const alwaysShowOnEdge =
+        ent.kind === 'job_target' ||
+        ent.kind === 'drop' ||
+        ent.kind === 'waypoint' ||
+        ent.kind === 'monster' ||
+        ent.kind === 'gang_heli' ||
+        ent.kind === 'sky_planet' ||
+        ent.kind === 'abductor';
+
+      if (alwaysShowOnEdge && distPx > half - 7) {
+        const clampRatio = (half - 7) / distPx;
+        ex *= clampRatio;
+        ey *= clampRatio;
+      } else if (distPx > half + (ent.kind === 'ship' || ent.kind === 'plane' || ent.kind === 'ufo' ? 28 : 12)) {
+        continue;
+      }
 
       if (ent.kind === 'collectible') {
         ctx.fillStyle = '#34d399';
@@ -222,6 +281,23 @@ export function RadarMinimap({
         ctx.textBaseline = 'middle';
         ctx.fillText('L', 0, 0.5);
         ctx.restore();
+      } else if (ent.kind === 'valentine') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(Math.PI - playerRotY);
+        ctx.fillStyle = '#f43f5e';
+        ctx.strokeStyle = '#fbcfe8';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(0, 4.5);
+        ctx.bezierCurveTo(-5.5, 1.5, -5.5, -4, -2.5, -4);
+        ctx.bezierCurveTo(-0.8, -4, 0, -2.2, 0, -2.2);
+        ctx.bezierCurveTo(0, -2.2, 0.8, -4, 2.5, -4);
+        ctx.bezierCurveTo(5.5, -4, 5.5, 1.5, 0, 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
       } else if (ent.kind === 'music') {
         ctx.save();
         ctx.translate(ex, ey);
@@ -238,6 +314,121 @@ export function RadarMinimap({
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('♪', 0, 0.5);
+        ctx.restore();
+      } else if (ent.kind === 'sky_planet') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (ent.kind === 'abductor') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (ent.kind === 'ufo') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.fillStyle = '#4ade80';
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (ent.kind === 'heli') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-5, -5);
+        ctx.lineTo(5, 5);
+        ctx.moveTo(5, -5);
+        ctx.lineTo(-5, 5);
+        ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (ent.kind === 'drop') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.fillStyle = '#fb923c';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(0, -5.5);
+        ctx.lineTo(5.5, 0);
+        ctx.lineTo(0, 5.5);
+        ctx.lineTo(-5.5, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (ent.kind === 'showroom') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(Math.PI - playerRotY);
+        ctx.fillStyle = '#0f766e';
+        ctx.strokeStyle = '#5eead4';
+        ctx.lineWidth = 1.4;
+        ctx.fillRect(-6, -6, 12, 12);
+        ctx.strokeRect(-6, -6, 12, 12);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 7.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('CR', 0, 0.5);
+        ctx.restore();
+      } else if (ent.kind === 'job_npc') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(Math.PI - playerRotY);
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 8.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', 0, 0.5);
+        ctx.restore();
+      } else if (ent.kind === 'job_target') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.fillStyle = '#10b981';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
         ctx.restore();
       } else if (ent.kind === 'mission') {
         ctx.fillStyle = '#f59e0b';
@@ -294,6 +485,87 @@ export function RadarMinimap({
         ctx.fill();
         ctx.stroke();
         ctx.restore();
+      } else if (ent.kind === 'gang_ally') {
+        ctx.fillStyle = '#22d3ee';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (ent.kind === 'gang_enemy') {
+        ctx.fillStyle = ent.gangColor ?? '#ef4444';
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey - 4.2);
+        ctx.lineTo(ex + 4.2, ey);
+        ctx.lineTo(ex, ey + 4.2);
+        ctx.lineTo(ex - 4.2, ey);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (ent.kind === 'school') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(Math.PI - playerRotY);
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-5.5, -5.5, 11, 11);
+        ctx.strokeRect(-5.5, -5.5, 11, 11);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 8px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('S', 0, 0.5);
+        ctx.restore();
+      } else if (ent.kind === 'monster') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.fillStyle = '#f43f5e';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 8px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('M', 0, 0.5);
+        ctx.restore();
+      } else if (ent.kind === 'gang_heli') {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.strokeStyle = ent.gangColor ?? '#ef4444';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-5.5, -5.5);
+        ctx.lineTo(5.5, 5.5);
+        ctx.moveTo(5.5, -5.5);
+        ctx.lineTo(-5.5, 5.5);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (ent.kind === 'witness') {
+        ctx.fillStyle = '#38bdf8';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (ent.kind === 'tank') {
+        ctx.fillStyle = '#65a30d';
+        ctx.strokeStyle = '#ecfccb';
+        ctx.lineWidth = 1.1;
+        ctx.fillRect(ex - 3.6, ey - 3.6, 7.2, 7.2);
+        ctx.strokeRect(ex - 3.6, ey - 3.6, 7.2, 7.2);
       } else if (ent.kind === 'boat') {
         ctx.fillStyle = '#22d3ee';
         ctx.beginPath();
@@ -331,11 +603,15 @@ export function RadarMinimap({
       ctx.lineWidth = 3;
       ctx.strokeRect(1.5, 1.5, size - 3, size - 3);
     }
-  }, [playerX, playerZ, playerRotY, entities, wantedLevel]);
+  }, [playerX, playerZ, playerRotY, entities, wantedLevel, size, compact]);
 
   return (
-    <div className="relative w-[148px] h-[148px] rounded-lg overflow-hidden border border-white/15 bg-slate-950 shadow-lg shrink-0">
-      <canvas ref={canvasRef} width={148} height={148} className="block w-full h-full" />
+    <div
+      className={`relative rounded-lg overflow-hidden border border-white/15 bg-slate-950 shadow-lg shrink-0 ${
+        compact ? 'w-[104px] h-[104px]' : 'w-[148px] h-[148px]'
+      }`}
+    >
+      <canvas ref={canvasRef} width={size} height={size} className="block w-full h-full" />
       <div className="pointer-events-none absolute bottom-1 right-1.5 text-[10px] font-mono-num text-slate-300/80">
         N
       </div>

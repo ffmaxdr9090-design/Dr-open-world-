@@ -10,12 +10,11 @@ export function VirtualJoystick({ onChange, label = 'Move' }: VirtualJoystickPro
   const activePointerId = useRef<number | null>(null);
   const [knobOffset, setKnobOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  const maxRadius = 38;
-
   const updateFromPointer = (clientX: number, clientY: number) => {
     const el = baseRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
+    const maxRadius = Math.max(28, rect.width * 0.34);
     const cx = rect.left + rect.width * 0.5;
     const cy = rect.top + rect.height * 0.5;
 
@@ -64,28 +63,28 @@ export function VirtualJoystick({ onChange, label = 'Move' }: VirtualJoystickPro
           if (activePointerId.current !== e.pointerId) return;
           resetStick();
         }}
-        className="relative w-28 h-28 rounded-full bg-[#0b101d]/85 border border-white/20 shadow-xl flex items-center justify-center cursor-grab active:cursor-grabbing"
+        className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[#0b101d]/85 border border-white/20 shadow-xl flex items-center justify-center cursor-grab active:cursor-grabbing"
       >
         {/* Subtle cardinal direction ticks */}
-        <span className="pointer-events-none absolute top-2 text-[10px] font-semibold text-slate-400">
+        <span className="pointer-events-none absolute top-1.5 sm:top-2 text-[10px] font-semibold text-slate-400">
           ▲
         </span>
-        <span className="pointer-events-none absolute bottom-2 text-[10px] font-semibold text-slate-400">
+        <span className="pointer-events-none absolute bottom-1.5 sm:bottom-2 text-[10px] font-semibold text-slate-400">
           ▼
         </span>
-        <span className="pointer-events-none absolute left-2.5 text-[10px] font-semibold text-slate-400">
+        <span className="pointer-events-none absolute left-2 sm:left-2.5 text-[10px] font-semibold text-slate-400">
           ◀
         </span>
-        <span className="pointer-events-none absolute right-2.5 text-[10px] font-semibold text-slate-400">
+        <span className="pointer-events-none absolute right-2 sm:right-2.5 text-[10px] font-semibold text-slate-400">
           ▶
         </span>
 
         {/* Inner analog ring */}
-        <div className="pointer-events-none w-16 h-16 rounded-full border border-white/10" />
+        <div className="pointer-events-none w-14 h-14 sm:w-16 sm:h-16 rounded-full border border-white/10" />
 
         {/* Thumb knob */}
         <div
-          className="pointer-events-none absolute w-11 h-11 rounded-full bg-slate-100 border-2 border-amber-400 shadow-md"
+          className="pointer-events-none absolute w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-slate-100 border-2 border-amber-400 shadow-md"
           style={{
             transform: `translate3d(${knobOffset.x}px, ${knobOffset.y}px, 0)`,
           }}

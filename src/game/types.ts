@@ -1,18 +1,25 @@
 export type TimeOfDay = 'sunset' | 'day' | 'night';
 
-export type CameraMode = 'chase' | 'hood' | 'aerial';
+export type CameraMode = 'chase' | 'orbit360' | 'hood' | 'aerial' | 'sky';
 
 export type RadioStation = 'off' | 'wave' | 'bass' | 'breeze';
+
+export type GangId = 'player' | 'vipers' | 'syndicate' | 'jackals' | 'skulls' | 'yakuza';
 
 export type VehicleKind =
   | 'supercar'
   | 'muscle'
   | 'police'
+  | 'taxi'
   | 'suv'
   | 'coupe'
   | 'hypercar'
+  | 'reno_mecha'
+  | 'angel_wing'
   | 'sportbike'
   | 'offroad'
+  | 'tank'
+  | 'chopper'
   | 'speedboat'
   | 'jetski';
 
@@ -150,6 +157,7 @@ export const WEAPON_ORDER: WeaponId[] = [
 ];
 
 export type OutfitId =
+  | 'shadow_cloak'
   | 'vice_coral'
   | 'miami_suit'
   | 'gold_vip'
@@ -168,6 +176,15 @@ export interface OutfitDef {
 }
 
 export const OUTFITS: OutfitDef[] = [
+  {
+    id: 'shadow_cloak',
+    name: 'Shadow Cloak (Hero)',
+    shirtHex: 0x18181b,
+    pantsHex: 0x0f172a,
+    shoeHex: 0x090d16,
+    price: 0,
+    swatchCss: '#18181b',
+  },
   {
     id: 'vice_coral',
     name: 'Vice Coral Jacket',
@@ -244,6 +261,9 @@ export interface VehicleSpec {
   name: string;
   isBoat?: boolean;
   isBike?: boolean;
+  isTank?: boolean;
+  isHeli?: boolean;
+  hp: number;
   maxSpeed: number;
   accel: number;
   reverseSpeed: number;
@@ -262,6 +282,7 @@ export interface BuildingCollider {
   z: number;
   halfW: number;
   halfD: number;
+  minY?: number;
   height: number;
   district: string;
 }
@@ -299,6 +320,146 @@ export interface MissionDef {
 
 export type ShipKind = 'cargo' | 'yacht' | 'cruise' | 'tanker' | 'coastguard' | 'trawler';
 
+export type ChairStyle = 'bench' | 'cafe' | 'valentine';
+
+export interface ChairDef {
+  id: string;
+  x: number;
+  z: number;
+  rotY: number;
+  seatY: number;
+  style: ChairStyle;
+}
+
+export type JobKind = 'delivery' | 'taxi' | 'boat_ferry';
+
+export interface ActiveJobState {
+  kind: JobKind;
+  title: string;
+  stage: 'pickup' | 'dropoff';
+  objective: string;
+  reward: number;
+  targetX: number;
+  targetZ: number;
+  passengerCount: number;
+}
+
+export interface ActiveDeliveryOrder {
+  weaponId: WeaponId;
+  weaponName: string;
+  stage: 'inbound' | 'dropping' | 'landed';
+  etaSec: number;
+}
+
+export interface OuterIslandDef {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  radius: number;
+  peakHeight: number;
+  hasDock: boolean;
+  dockX: number;
+  dockZ: number;
+}
+
+export interface ShowroomSlotItem {
+  slotIndex: number;
+  kind: VehicleKind;
+  name: string;
+  price: number;
+  colorHex: number;
+}
+
+export interface NpcJobOffer {
+  npcId: string;
+  kind: JobKind;
+  title: string;
+  subtitle: string;
+  reward: number;
+  targetX: number;
+  targetZ: number;
+  targetLabel: string;
+}
+
+export type HeroPowerId =
+  | 'none'
+  | 'spiderman'
+  | 'superman'
+  | 'hulk'
+  | 'ironman'
+  | 'strange';
+
+export interface HeroPowerSpec {
+  id: Exclude<HeroPowerId, 'none'>;
+  name: string;
+  tagline: string;
+  moveDesc: string;
+  powerDesc: string;
+  price: number;
+  canFly: boolean;
+  accentCss: string;
+  accentHex: number;
+}
+
+export const HERO_POWERS: HeroPowerSpec[] = [
+  {
+    id: 'spiderman',
+    name: 'Spider-Man',
+    tagline: 'Web-Swinger & Agile Wall-Crawler',
+    moveDesc: 'High Acrobat Jump & Web-Zip Boost',
+    powerDesc: 'Web-Shot Snare & High-Speed Web Zip',
+    price: 3500,
+    canFly: false,
+    accentCss: '#ef4444',
+    accentHex: 0xef4444,
+  },
+  {
+    id: 'hulk',
+    name: 'Hulk',
+    tagline: 'Gamma Giant · Super Strength',
+    moveDesc: 'Massive Gamma Super-Leap',
+    powerDesc: 'Earthquake Ground Smash Shockwave',
+    price: 5500,
+    canFly: false,
+    accentCss: '#22c55e',
+    accentHex: 0x22c55e,
+  },
+  {
+    id: 'ironman',
+    name: 'Iron Man',
+    tagline: 'Mark-L Arc Reactor Flight Armor',
+    moveDesc: 'Repulsor Jet Flight up to Sky Planet',
+    powerDesc: 'Twin Cyan Repulsor Plasma Blasts',
+    price: 7500,
+    canFly: true,
+    accentCss: '#38bdf8',
+    accentHex: 0x38bdf8,
+  },
+  {
+    id: 'superman',
+    name: 'Superman',
+    tagline: 'Man of Steel · Supersonic Sky Hero',
+    moveDesc: 'Supersonic 3D Flight up to Sky Planet',
+    powerDesc: 'Twin Crimson Heat Vision Lasers',
+    price: 8000,
+    canFly: true,
+    accentCss: '#dc2626',
+    accentHex: 0xdc2626,
+  },
+  {
+    id: 'strange',
+    name: 'Doctor Strange',
+    tagline: 'Sorcerer Supreme · Mystic Shields',
+    moveDesc: 'Cloak Levitation Flight + Shield (-40% DMG)',
+    powerDesc: 'Eldritch Mandala Magic Bolts',
+    price: 9000,
+    canFly: true,
+    accentCss: '#f59e0b',
+    accentHex: 0xf59e0b,
+  },
+];
+
 export interface MinimapEntity {
   x: number;
   z: number;
@@ -307,8 +468,21 @@ export interface MinimapEntity {
     | 'vehicle'
     | 'police'
     | 'boat'
+    | 'tank'
     | 'ship'
     | 'plane'
+    | 'ufo'
+    | 'heli'
+    | 'gang_heli'
+    | 'monster'
+    | 'witness'
+    | 'school'
+    | 'drop'
+    | 'job_target'
+    | 'job_npc'
+    | 'showroom'
+    | 'gang_enemy'
+    | 'gang_ally'
     | 'mission'
     | 'waypoint'
     | 'collectible'
@@ -317,8 +491,20 @@ export interface MinimapEntity {
     | 'airport'
     | 'music'
     | 'christmas'
-    | 'lift';
+    | 'valentine'
+    | 'lift'
+    | 'sky_planet'
+    | 'abductor';
   isChasing?: boolean;
+  gangColor?: string;
+}
+
+export interface ActiveMonsterHud {
+  name: string;
+  kind: 'water' | 'sky';
+  hp: number;
+  maxHp: number;
+  timeLeftSec: number;
 }
 
 export interface HudSnapshot {
@@ -330,6 +516,10 @@ export interface HudSnapshot {
   wantedSecondsLeft: number;
   inVehicle: boolean;
   inBoat: boolean;
+  inTank: boolean;
+  inHeli: boolean;
+  vehicleHp: number;
+  vehicleMaxHp: number;
   inWater: boolean;
   onShipDeck: boolean;
   pilotingShip: boolean;
@@ -345,10 +535,43 @@ export interface HudSnapshot {
   nearShop: ShopDef | null;
   nearLift: { id: string; label: string; atTop: boolean } | null;
   ridingLift: boolean;
+  nearChair: boolean;
+  isSitting: boolean;
   nearMusic: { title: string; volumePct: number } | null;
   isDancing: boolean;
   playerWooferTrack: number;
   playerWooferTitle: string | null;
+  canFish: boolean;
+  isFishing: boolean;
+  fishingProgress: number;
+  activeJob: ActiveJobState | null;
+  boatPassengerCount: number;
+  shipPassengerCount: number;
+  taxiMode: boolean;
+  taxiPassengerCount: number;
+  isBegging: boolean;
+  mayorSupport: number;
+  isMayor: boolean;
+  mayorSecondsLeft: number;
+  playerGangCount: number;
+  nearRecruitNpc: { id: string; label: string } | null;
+  nearRivalGang: { gangId: GangId; gangName: string; count: number; colorCss: string } | null;
+  activeGangWar: { rivalName: string; remainingEnemies: number; totalEnemies: number } | null;
+  activeWitnessCount: number;
+  activeMonster: ActiveMonsterHud | null;
+  schoolGraduates: number;
+  nearCampaignNpc: { id: string; label: string } | null;
+  nearJobOffer: NpcJobOffer | null;
+  nearShowroom: boolean;
+  showroomOpen: boolean;
+  showroomSlots: ShowroomSlotItem[];
+  showroomSalesCount: number;
+  activeGunDrop: ActiveDeliveryOrder | null;
+  ownedHeroPowers: HeroPowerId[];
+  equippedHeroPower: HeroPowerId;
+  isFlyingHero: boolean;
+  inSkyPlanet: boolean;
+  abductionTimerSec: number;
   district: string;
   currentWeapon: WeaponId;
   ownedWeapons: WeaponId[];
@@ -391,83 +614,126 @@ export interface SaveData {
   ownedVehicles?: VehicleKind[];
   ownedOutfits?: OutfitId[];
   currentOutfit?: OutfitId;
+  ownedHeroPowers?: HeroPowerId[];
+  equippedHeroPower?: HeroPowerId;
+  mayorSupport?: number;
+  isMayor?: boolean;
+  mayorTimeLeft?: number;
+  showroomOpen?: boolean;
+  showroomSalesCount?: number;
 }
 
 export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
   supercar: {
     kind: 'supercar',
-    name: 'Vapid Cheetah GT',
-    maxSpeed: 56,
-    accel: 34,
+    name: 'Zeus Arwen GT',
+    hp: 100,
+    maxSpeed: 58,
+    accel: 36,
     reverseSpeed: 18,
-    turnRate: 2.5,
-    grip: 7.5,
+    turnRate: 2.6,
+    grip: 7.8,
     driftGrip: 2.1,
-    halfWidth: 1.15,
-    halfLength: 2.45,
-    height: 1.25,
+    halfWidth: 1.16,
+    halfLength: 2.48,
+    height: 1.24,
     price: 2200,
   },
   hypercar: {
     kind: 'hypercar',
-    name: 'Pegassi Ignis Hyper',
-    maxSpeed: 66,
+    name: 'Bao Cyber Prism',
+    hp: 100,
+    maxSpeed: 67,
+    accel: 43,
+    reverseSpeed: 20,
+    turnRate: 2.8,
+    grip: 8.4,
+    driftGrip: 2.3,
+    halfWidth: 1.2,
+    halfLength: 2.52,
+    height: 1.18,
+    price: 4500,
+  },
+  reno_mecha: {
+    kind: 'reno_mecha',
+    name: 'Reno XQ2020 Mecha',
+    hp: 100,
+    maxSpeed: 65,
     accel: 42,
     reverseSpeed: 20,
     turnRate: 2.75,
-    grip: 8.2,
-    driftGrip: 2.3,
+    grip: 8.3,
+    driftGrip: 2.2,
+    halfWidth: 1.2,
+    halfLength: 2.5,
+    height: 1.18,
+    price: 4800,
+  },
+  angel_wing: {
+    kind: 'angel_wing',
+    name: 'Angel Wing Speedster',
+    hp: 100,
+    maxSpeed: 64,
+    accel: 41,
+    reverseSpeed: 19,
+    turnRate: 2.85,
+    grip: 8.5,
+    driftGrip: 2.2,
     halfWidth: 1.18,
     halfLength: 2.48,
-    height: 1.16,
-    price: 4500,
+    height: 1.2,
+    price: 4200,
   },
   sportbike: {
     kind: 'sportbike',
-    name: 'Shitzu Hakuchou Moto',
+    name: 'Emerald Lion Cyberbike',
     isBike: true,
-    maxSpeed: 60,
-    accel: 40,
+    hp: 100,
+    maxSpeed: 61,
+    accel: 41,
     reverseSpeed: 10,
-    turnRate: 3.1,
-    grip: 8.5,
+    turnRate: 3.15,
+    grip: 8.6,
     driftGrip: 2.6,
     halfWidth: 0.56,
-    halfLength: 1.28,
+    halfLength: 1.32,
     height: 1.12,
     price: 1800,
   },
   offroad: {
     kind: 'offroad',
-    name: 'Kamacho 4x4 Beast',
-    maxSpeed: 47,
-    accel: 31,
+    name: 'Shadow Panther 4x4',
+    hp: 100,
+    maxSpeed: 50,
+    accel: 34,
     reverseSpeed: 16,
-    turnRate: 2.15,
-    grip: 7.4,
+    turnRate: 2.25,
+    grip: 7.6,
     driftGrip: 2.4,
-    halfWidth: 1.26,
+    halfWidth: 1.3,
     halfLength: 2.58,
-    height: 1.88,
+    height: 1.78,
     price: 3200,
   },
   muscle: {
     kind: 'muscle',
-    name: 'Bravado Gauntlet V8',
-    maxSpeed: 49,
-    accel: 30,
-    reverseSpeed: 16,
-    turnRate: 2.25,
-    grip: 6.2,
-    driftGrip: 1.75,
-    halfWidth: 1.15,
-    halfLength: 2.45,
-    height: 1.38,
-    price: 1400,
+    name: 'Inferno Bat GT',
+    hp: 100,
+    maxSpeed: 55,
+    accel: 35,
+    reverseSpeed: 17,
+    turnRate: 2.45,
+    grip: 6.9,
+    driftGrip: 1.85,
+    halfWidth: 1.18,
+    halfLength: 2.48,
+    height: 1.24,
+    price: 2900,
   },
   police: {
     kind: 'police',
     name: 'Leonida Interceptor',
+    hp: 100,
     maxSpeed: 52,
     accel: 32,
     reverseSpeed: 18,
@@ -479,38 +745,88 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     height: 1.44,
     price: 2600,
   },
+  taxi: {
+    kind: 'taxi',
+    name: 'Vice Yellow Cab',
+    hp: 100,
+    maxSpeed: 48,
+    accel: 29,
+    reverseSpeed: 16,
+    turnRate: 2.5,
+    grip: 7.4,
+    driftGrip: 2.1,
+    halfWidth: 1.08,
+    halfLength: 2.32,
+    height: 1.48,
+    price: 1350,
+  },
   suv: {
     kind: 'suv',
-    name: 'Declasse Granger XL',
-    maxSpeed: 42,
-    accel: 24,
-    reverseSpeed: 14,
-    turnRate: 1.95,
-    grip: 6.8,
-    driftGrip: 2.4,
-    halfWidth: 1.22,
-    halfLength: 2.55,
-    height: 1.72,
-    price: 1600,
+    name: 'Seraph Imperial GT',
+    hp: 100,
+    maxSpeed: 52,
+    accel: 31,
+    reverseSpeed: 16,
+    turnRate: 2.25,
+    grip: 7.4,
+    driftGrip: 2.2,
+    halfWidth: 1.2,
+    halfLength: 2.52,
+    height: 1.48,
+    price: 2750,
   },
   coupe: {
     kind: 'coupe',
-    name: 'Karin Vice Coupe',
-    maxSpeed: 46,
-    accel: 28,
-    reverseSpeed: 15,
-    turnRate: 2.6,
-    grip: 7.4,
+    name: 'Dark Volt Cyber Coupe',
+    hp: 100,
+    maxSpeed: 54,
+    accel: 33,
+    reverseSpeed: 16,
+    turnRate: 2.65,
+    grip: 7.8,
     driftGrip: 2.0,
-    halfWidth: 1.05,
-    halfLength: 2.18,
-    height: 1.35,
-    price: 1100,
+    halfWidth: 1.1,
+    halfLength: 2.34,
+    height: 1.22,
+    price: 2100,
+  },
+  tank: {
+    kind: 'tank',
+    name: 'Rhino Heavy Tank',
+    isTank: true,
+    hp: 1500,
+    maxSpeed: 31,
+    accel: 22,
+    reverseSpeed: 14,
+    turnRate: 1.8,
+    grip: 8.8,
+    driftGrip: 4.5,
+    halfWidth: 1.72,
+    halfLength: 3.1,
+    height: 2.35,
+    price: 9500,
+  },
+  chopper: {
+    kind: 'chopper',
+    name: 'Valkyrie Sky Chopper',
+    isHeli: true,
+    hp: 500,
+    maxSpeed: 54,
+    accel: 34,
+    reverseSpeed: 22,
+    turnRate: 2.35,
+    grip: 5.2,
+    driftGrip: 3.2,
+    halfWidth: 1.45,
+    halfLength: 3.3,
+    height: 2.6,
+    price: 8500,
   },
   speedboat: {
     kind: 'speedboat',
     name: 'Pegassi Speeder Offshore',
     isBoat: true,
+    hp: 100,
     maxSpeed: 48,
     accel: 26,
     reverseSpeed: 12,
@@ -526,6 +842,7 @@ export const VEHICLE_SPECS: Record<VehicleKind, VehicleSpec> = {
     kind: 'jetski',
     name: 'Speedophile Seashark',
     isBoat: true,
+    hp: 100,
     maxSpeed: 44,
     accel: 32,
     reverseSpeed: 10,
